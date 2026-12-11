@@ -37,7 +37,7 @@ DEFAULT_SMTBMC = "/home/antigravity/tools/yosys/bin/yosys-smtbmc"
 DEFAULT_SOLVER = "z3"
 DEFAULT_WORK_DIR = Path("/home/antigravity/vortex_builds/w15_formal")
 DEFAULT_OUT_DIR = Path("docs/project/evidence/b2-wave-15")
-DEFAULT_BUILD_HW_INC = "/home/antigravity/vortex_builds/build64_b2/hw"
+DEFAULT_BUILD_HW_INC = os.environ.get("W15_BUILD_HW_INC", "/home/antigravity/vortex_builds/build64_b2/hw")
 DEFAULT_TIMEOUT_SEC = 60
 
 COMMON_INCLUDE_DIRS: tuple[str, ...] = (
@@ -187,8 +187,8 @@ FORMAL_HARNESS_SPECS: tuple[FormalHarnessSpec, ...] = (
     FormalHarnessSpec(
         harness_id="formal_ucie_crc_replay",
         top_module="VX_ucie_formal_crc_replay",
-        bmc_depth=3,
-        cover_depth=3,
+        bmc_depth=6,
+        cover_depth=6,
         min_expected_covers=8,
         assert_mode="yosys_sat_seq",
         cover_mode="yosys_sat",
@@ -601,7 +601,7 @@ def run_formal_harness(
                 )
                 cov_res = run_subprocess([yosys_bin, "-p", cov_script], cwd=repo_root, timeout_sec=timeout_sec, env=env)
                 solved_cnt = cov_res["stdout"].count("Solving problem")
-                no_mod_cnt = cov_res["stdout"].count("NO MODEL FOUND")
+                no_mod_cnt = cov_res["stdout"].lower().count("no model found")
                 covers_reached = max(0, solved_cnt - no_mod_cnt)
                 cover_ok = (
                     (cov_res["returncode"] == 0)

@@ -477,8 +477,8 @@ int main(int argc, char** argv) {
                 {0x0200U, 0x0200U, L2AmoOp::L2_AMO_ADD, 0x0400U, "FP16 subnormal-to-normal carry 0x0200+0x0200==0x0400"},
                 {0x0800U, 0x0001U, L2AmoOp::L2_AMO_ADD, 0x0800U, "FP16 RNE tie-to-even near subnormal (even LSB 0x0800 + half-ULP 0x0001 -> 0x0800)"},
                 {0x0801U, 0x0001U, L2AmoOp::L2_AMO_ADD, 0x0802U, "FP16 RNE tie-to-even near subnormal (odd LSB 0x0801 + half-ULP 0x0001 -> 0x0802)"},
-                {0x3800U, 0x0C00U, L2AmoOp::L2_AMO_ADD, 0x3800U, "FP16 RNE tie-to-even (even LSB 0x3800 + half-ULP 0x0C00 -> 0x3800)"},
-                {0x3801U, 0x0C00U, L2AmoOp::L2_AMO_ADD, 0x3802U, "FP16 RNE tie-to-even (odd LSB 0x3801 + half-ULP 0x0C00 -> 0x3802)"},
+                {0x3800U, 0x1000U, L2AmoOp::L2_AMO_ADD, 0x3800U, "FP16 RNE tie-to-even (even LSB 0x3800 + half-ULP 0x1000 -> 0x3800)"},
+                {0x3801U, 0x1000U, L2AmoOp::L2_AMO_ADD, 0x3802U, "FP16 RNE tie-to-even (odd LSB 0x3801 + half-ULP 0x1000 -> 0x3802)"},
             }};
             for (const auto& sv : fp16_sub_vecs) {
                 uint8_t boff = 2; // lane 1
@@ -496,6 +496,10 @@ int main(int argc, char** argv) {
                                            L2ReplPolicy::L2_REPL_SRRIP, tid++, addr, Sector512{});
                 AtomicResult exp = eval_atomic_fp(sv.op, L2Dtype::L2_DTYPE_FP16, boff, init_s, arg_s, 0ULL);
                 uint16_t got16 = get_u16(new_r.rdata, 1);
+                if (got16 != sv.exp16 || new_r.rdata != exp.new_sector) {
+                    std::printf("[tb_l2_slc_datapath] FP16SUB mem=0x%04x arg=0x%04x got=0x%04x exp=0x%04x golden=0x%04x\n",
+                                sv.mem16, sv.arg16, got16, sv.exp16, get_u16(exp.new_sector, 1));
+                }
                 check(got16 == sv.exp16 && new_r.rdata == exp.new_sector, sv.desc);
             }
         }

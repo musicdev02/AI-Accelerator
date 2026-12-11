@@ -115,9 +115,9 @@ python3 ci/project/b2_program_tracker.py --verify --json
 python3 -m unittest discover -s ci/project -p 'test_b2_*.py'
 
 # 2. Resume Wave 15 Cycle 1 Phase A (Verilator + SVA) and Phase B (Yosys + Z3 formal)
-python3 hw/dv/noc_coherence/sim/run_dv.py --lint-only --json
-python3 hw/dv/noc_coherence/sim/run_dv.py --target all --json
-python3 hw/dv/noc_coherence/formal/run_noc_coh_formal.py --json
+python3 hw/dv/noc_coherence/sim/run_dv.py --lint-only
+python3 hw/dv/noc_coherence/sim/run_dv.py --test all
+python3 hw/dv/noc_coherence/formal/run_noc_coh_formal.py
 ```
 
 *Repository branch note:* All ADR-007 work (`feat/aigpu-b2-commercial`) is merged into `master` via [PR #7](https://github.com/baabi-boo/AI-GPU/pull/7). The 6 older November 22–26 `audit/*`, `codex/*`, `dev/*`, and `recovery/*` remote branches (`19`–`80` commits behind `master`) are superseded historical P06 archival/audit snapshots intentionally left unmerged to preserve accepted P06/ADR-006/ADR-007 integrity.
