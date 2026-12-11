@@ -2,6 +2,16 @@
 
 This is the canonical entry point for **both human contributors and AI coding agents** working on AI-GPU, a Vortex-derived programmable AI-accelerator project. It preserves the inherited Vortex engineering invariants below. Build/test/debug *recipes* live in the topic docs linked below.
 
+## HARD RULE — zero local cache/bloat: remote repo + remote CI only
+
+- **This Mac never builds, tests, or caches this project.** The local checkout is a source-editing surface only: edit tracked files, commit, and push to `origin` (`musicdev02/AI-Accelerator`). Every build, test, simulation, synthesis, and governance run happens on the remote GitHub Actions runner for the pushed revision, and its result (commit SHA + run URL/id) is the only evidence that may be cited.
+- **Forbidden on this Mac** (no exceptions by inference from §2/§4 or linked docs): `configure`, `make`/any compilation, `ci/toolchain_install.sh` or any project toolchain/package download or install, `blackbox.sh` and any simx/rtlsim/xrtsim/Verilator run, FPGA/ASIC/Beacon gates, `ci/roofline.py`, `pytest`/`unittest`/governance runners (`ci/project/check_project.py`, `ci/project/governance_run.py`), and anything that creates `build*/`, `out*/`, `__pycache__/`, `.pytest_cache/`, `.mypy_cache/`, ccache entries, traces/VCD/logs/artifacts, or a `$HOME/tools` toolchain. Redirecting cache to `/tmp`, `~/XcodeCache`, or any other local path is still local bloat, not a workaround.
+- **Allowed on this Mac:** reading/editing/committing/pushing source, `git status`/`git diff` inspection, and `gh` commands that push or inspect/trigger remote CI and read its logs. `.git` metadata required for commit/push is not bloat; every other generated file is.
+- **Remote-only evidence:** if no remote workflow covers a check, or a gate is blocked (e.g. vendor `hw_emu`, physical hardware), record it `not_run`/`blocked` with the reason — never fill the gap with a local run, and never claim a pass from a local run, a recipe, or a stale cache.
+- **Zero-residue handoff:** before finishing any session, confirm the working tree contains only the intended tracked changes **and** that no generated directories from the forbidden list exist locally. Delete anything you accidentally generated before handoff and disclose it; never keep or reuse a pre-existing local cache for this project.
+- **No self-authorized exceptions.** Only an explicit, command-scoped order from the user in the current session can override this rule, and even then the artifacts must be removed immediately afterwards and the exception disclosed in the report.
+- **Supersession:** §§2 and 4 below (and the docs they link) describe the recipes the remote CI runner executes. Wherever they appear to instruct a local run on this Mac, this section overrides them.
+
 ## AI-GPU project contract
 
 - **Read before choosing work:** [project status](docs/project/status.md), [roadmap](ROADMAP.md), [machine-readable phase gates](docs/project/roadmap.json), [backlog](docs/project/backlog.md), and [acceptance policy](docs/project/acceptance.md). Inspect the current commit and local edits; do not rely on an old conversation as project state.
@@ -10,11 +20,11 @@ This is the canonical entry point for **both human contributors and AI coding ag
 - **Start with the existing native path.** Reuse the tensor hardware, `vx_tensor.h`, native runtime, simulators and test catalog. Basic HIP support does not establish CUDA binary compatibility or tensor-intrinsic access through chipStar. Framework, training and multi-device claims require their own evidence.
 - **Keep the project resumable.** Every milestone change updates its phase evidence, current status, remaining blockers and next bounded action. Plans live under `docs/project/`; implemented subsystem contracts remain under `docs/designs/`. A setup milestone is not completion of GPU development.
 - **Preserve provenance and assets.** Retain Apache-2.0 licensing and upstream attribution. Keep `docs/assets/img/vortex_framework_stack.svg` byte-for-byte and embedded in the README unless the user explicitly approves replacing it. Do not rename the repository's default branch or remove inherited functionality as a cosmetic change.
-- **Budget before expensive work.** Follow [developer resource guidance](docs/project/developer-guide.md). Inspect free disk and available memory before downloads/builds; use bounded jobs and separate build directories. Do not delete user data or install a whole toolchain merely to validate documentation. Hardware access, commercial IP, foundry services and spending require explicit authority.
+- **Budget before expensive work — remotely.** Follow [developer resource guidance](docs/project/developer-guide.md). All downloads/builds/toolchains run on remote CI runners (HARD RULE above) with bounded jobs and separate build directories there; never size a local build, install a local toolchain, or keep local build directories on this Mac. Do not delete user data or install a whole toolchain merely to validate documentation. Hardware access, commercial IP, foundry services and spending require explicit authority.
 - **Use narrow ownership and independent review.** Parallel agents own disjoint files; record actual completed work, not requested agent counts. Changes to enforcement or external contracts require independent review under the inherited policy. Do not weaken gates, change golden data, or self-authorize a waiver.
 - **Deliver honestly.** State exact tested revision/configuration, commands, results, omissions and blockers. Check the remote head before publication, preserve concurrent work, and use only the authorized target repository. No force push or unrequested changes to upstream repositories.
 
-Project governance checks (`python3 ci/project/check_project.py` and `python3 -m unittest discover -s ci/project -p 'test_*.py'`) run from the **source root**, without a GPU build tree. They validate project metadata/tooling only. The inherited build-tree rule below continues to apply to GPU/kernel/RTL tests.
+Project governance checks (`python3 ci/project/check_project.py` and `python3 -m unittest discover -s ci/project -p 'test_*.py'`) are executed by remote GitHub Actions CI on the pushed revision, from the **source root** without a GPU build tree — never on this Mac (HARD RULE above). They validate project metadata/tooling only. The inherited build-tree rule below continues to apply to GPU/kernel/RTL tests, likewise on the remote runner.
 
 For full governance qualification, follow the [governance runbook](docs/project/governance-runbook.md): use the checked environment from `ci/project/governance_env.py` and the strict `ci/project/governance_run.py` runner for the same canonical, unfiltered discovery in one uninterrupted invocation with zero skips. Ordinary and focused unittest runs remain development checks; qualification requires the runbook's complete execution and retained evidence.
 
@@ -105,7 +115,7 @@ native execution.
 
 ## 2. Build & Toolchain Rules
 
-See [docs/install_vortex.md](docs/install_vortex.md) for the full recipe. The non-negotiable rules:
+See [docs/install_vortex.md](docs/install_vortex.md) for the full recipe. **On this Mac these are remote-CI recipes, not local instructions** (HARD RULE above): the `configure`/`make`/`toolchain_install.sh` steps below run on the GitHub Actions runner for the pushed revision. Do not run them in this checkout. The non-negotiable rules:
 
 - **Out-of-tree.** From the repo root:
   ```bash
@@ -137,9 +147,9 @@ See [docs/bug_fixes.md](docs/bug_fixes.md) for the full rationale and examples. 
 
 ## 4. Testing & Verification Rules
 
-See [docs/testing.md](docs/testing.md) and [docs/debugging.md](docs/debugging.md) for recipes. The rules:
+See [docs/testing.md](docs/testing.md) and [docs/debugging.md](docs/debugging.md) for recipes. **Every command in this section runs on the remote CI runner, never on this Mac** (HARD RULE above): trigger it by push/PR/`workflow_dispatch`, then cite the remote run. The rules:
 
-- **All test commands run from `build/`.** The generated `ci/` scripts assume it.
+- **All test commands run from `build/` on the remote CI runner.** The generated `ci/` scripts assume it.
 - **`CONFIGS` must match on both sides.** `blackbox.sh` passes the effective flags to the application's `runtime-<driver>` and `run-<driver>` targets. Native regression rules track resolved flags in `config.stamp` and rebuild affected host/kernel outputs. This does not replace regenerating stale configuration headers or checking custom/prebuilt application rules. When rebuilding manually, use the same configuration for application and backend:
   ```bash
   make -C tests/regression/<app> clean
